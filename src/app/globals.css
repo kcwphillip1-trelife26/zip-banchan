@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/* 기존 집반찬(legacy/style.css) 디자인 토큰 */
+@theme {
+  --color-brand: #ff5722;
+  --color-brand-hover: #e64a19;
+  --color-ink: #222222;
+  --color-gray-bg: #f8f9fa;
+  --color-line: #eaeaea;
+  --color-sub: #666666;
+  --shadow-card: 0 10px 25px rgba(0, 0, 0, 0.05);
+  --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+}
+
+body {
+  background: #ffffff;
+  color: #111111;
+  line-height: 1.6;
+}
