@@ -13,6 +13,7 @@ export default function AdminTabs({ tomorrowOrders, pendingMileage }: Props) {
     { href: "/admin/orders", label: "3. 새벽배송 주문 관리", icon: "🚚", badge: tomorrowOrders },
     { href: "/admin/members", label: "4. 마일리지·회원 관리", icon: "💰", badge: pendingMileage },
     { href: "/admin/reviews", label: "5. 반찬 후기 관리", icon: "⭐" },
+    { href: "/admin/analytics", label: "6. 고객·주문 분석", icon: "📊" },
   ];
 
   return (

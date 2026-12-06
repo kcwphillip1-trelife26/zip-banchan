@@ -33,7 +33,7 @@ export function Label({ text, children }: { text: string; children: React.ReactN
 export default function SignupForm({ next }: { next: string }) {
   const [result, action, pending] = useActionState<FormResult | null, FormData>(signupAction, null);
   // 서버 오류로 다시 그려져도 입력값이 남도록 controlled 로 관리
-  const [addr, setAddr] = useState({ postcode: "", address: "" });
+  const [addr, setAddr] = useState<{ postcode: string; address: string; bname?: string }>({ postcode: "", address: "" });
   const [entranceMode, setEntranceMode] = useState<"password" | "none">("password");
   const deliverable = addr.address ? isDeliverableAddress(addr.address) : null;
   const f = result?.fields ?? {}; // 오류 후 입력값 복원 (비밀번호 제외)
@@ -70,8 +70,9 @@ export default function SignupForm({ next }: { next: string }) {
       <Section title="2. 새벽배송 받을 주소" desc={`현재 서울 ${DELIVERY_AREAS.join("·")}에 새벽배송 중이에요.`}>
         <div className="flex gap-2">
           <input name="postcode" value={addr.postcode} readOnly placeholder="우편번호" className={`${inputCls} w-32 bg-gray-bg`} required />
-          <PostcodeButton onPick={(a) => setAddr({ postcode: a.postcode, address: a.address })} />
+          <PostcodeButton onPick={(a) => setAddr({ postcode: a.postcode, address: a.address, bname: a.bname })} />
         </div>
+        <input type="hidden" name="bname" value={addr.bname ?? ""} />
         <input name="address" value={addr.address} readOnly placeholder="우편번호 찾기를 눌러 주소를 선택해 주세요" className={`${inputCls} bg-gray-bg`} required />
         {deliverable !== null && (
           <p className={`rounded-xl px-4 py-2.5 text-sm font-bold ${deliverable ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-800"}`}>

@@ -393,3 +393,10 @@ BEGIN
     );
   END IF;
 END $$;
+
+-- =============================================================
+-- v10: 고객·주문 분석용 법정동 (카카오 우편번호 bname / 주소검색 API 로 채움)
+-- =============================================================
+ALTER TABLE users  ADD COLUMN IF NOT EXISTS bname VARCHAR(30);   -- 예: 방학동
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS bname VARCHAR(30);   -- 주문 시점 스냅샷
+CREATE INDEX IF NOT EXISTS orders_created_idx ON orders (created_at);

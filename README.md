@@ -10,6 +10,7 @@ npm run db:seed-demo              # (선택) 관리자 화면 확인용 데모 �
 npm run db:seed-demo -- --clean   # 데모 데이터 삭제
 npm run db:seed-menus             # (선택) 샘플 반찬 19개 + AI 추천용 임베딩
 npm run db:seed-menus -- --clean  # 샘플 반찬 삭제 (사진 없는 샘플만)
+npm run db:backfill-dong          # (한 번) 예전 회원·주문 주소에 법정동 채우기 (카카오 주소검색, 분석 탭 지역 집계용)
 npm run dev                       # http://localhost:3000
 ```
 
@@ -19,6 +20,7 @@ npm run dev                       # http://localhost:3000
 | `/` | 손님 메인: 마감 카운트다운, 카테고리 필터, 반찬 카드, 마일리지 혜택, 배송지역 확인 (`src/app/(shop)`) |
 | `/menus/[id]` | 반찬 상세: 사진·가격·맵기·보관일수·주재료·알레르기·보관/조리 팁·수량·장바구니/바로 주문, 하단 후기(별점·작성·본인 삭제) |
 | `/admin/reviews` | (관리자) 후기 검색·별점 필터·삭제 |
+| `/admin/analytics`, `/api/admin/analytics?period=all\|30d\|7d` | (관리자) 고객·주문 분석: KPI, 동·단지별 TOP 10, 인기 반찬·카테고리, 시간대·요일 히트맵, 배송·결제 비율, 단골 TOP 5, 자동 인사이트 (`src/lib/analytics.ts`, 결제 완료 주문만·KST) |
 | `reviews` 테이블 | 회원 1명당 반찬 1개에 후기 1개(UNIQUE). AI 추천은 평점(베이지안 평균)·후기 키워드를 가산점으로 반영 (`src/lib/recommend.ts`) |
 | 할인·배지 | `menus.discount_rate`(0~90%) · `is_new` · `is_best` · `is_top_seller`. 할인가는 `salePrice()`(`src/lib/menu-constants.ts`, 10원 단위 버림) 하나로 카드·장바구니·마일리지 결제·카드 승인 검증·AI 추천이 모두 계산. '최다 판매'는 결제 완료 주문의 누적 수량 상위 N개(`site_settings.top_seller_count`, 0=끔)에 자동 표시 + 관리자 수동 ON |
 | 오늘의 할인 | 메인 빨간 배너(문구는 관리자 디자인 탭) + '🔥 오늘의 할인' 탭. 배너를 누르면 할인 반찬 전체 목록(사진·정가 취소선·할인율·할인가)이 열리고 바로 담기 (`DealPicker.tsx`) |
@@ -33,7 +35,7 @@ npm run dev                       # http://localhost:3000
 | `menu_categories` 테이블 | 반찬 카테고리 (관리자 메뉴 탭에서 추가·이름변경·순서·삭제). 이름 변경 시 메뉴도 자동 반영(FK ON UPDATE CASCADE) |
 | `/api/weather` | 기상청 단기예보로 배송일 새벽 06~09시 한파·비·눈 안내 (오류 시 `{ok:false, alerts:[]}`) |
 | `/admin/login` | 관리자 로그인 (.env 의 ADMIN_ID / ADMIN_PASSWORD) |
-| `/admin` | 관리자 CMS 5개 탭: `/admin/design`, `/admin/menus`, `/admin/orders`, `/admin/members`, `/admin/reviews` — 미로그인 시 `src/proxy.ts` 가 /admin/login 으로 이동 |
+| `/admin` | 관리자 CMS 6개 탭: `/admin/design`, `/admin/menus`, `/admin/orders`, `/admin/members`, `/admin/reviews`, `/admin/analytics` — 미로그인 시 `src/proxy.ts` 가 /admin/login 으로 이동 |
 | `/api/ai/analyze` | (관리자) 반찬 사진 → OpenAI Vision 분석 |
 | `/api/admin/upload` | (관리자) 로고·메뉴 사진 업로드 → Neon `uploaded_images` 저장 |
 | `/api/images/[id]` | 업로드 사진 공개 조회 |

@@ -40,6 +40,8 @@ const signupSchema = z
     postcode: z.string().regex(/^\d{5}$/, "우편번호 찾기로 주소를 선택해 주세요."),
     address: z.string().trim().min(5, "우편번호 찾기로 주소를 선택해 주세요.").max(200),
     address_detail: z.string().trim().min(1, "상세주소(동·호수)를 입력해 주세요.").max(100),
+    // 카카오 우편번호의 법정동 (예: 방학동) — 주문 지역 분석용, 없으면 비움
+    bname: z.string().trim().max(30).regex(/^[가-힣0-9.·]*$/, "주소를 다시 선택해 주세요.").default(""),
     entrance_mode: z.enum(["password", "none"]),
     entrance_password: z.string().trim().max(30, "공동현관 비밀번호가 너무 길어요.").default(""),
     door_location: z.enum(DOOR_LOCATIONS, { error: "물건 놓을 곳을 골라 주세요." }),
@@ -69,10 +71,10 @@ export async function signupAction(_prev: FormResult | null, fd: FormData): Prom
   try {
     const rows = (await sql()`
       INSERT INTO users (login_id, password_hash, name, phone, email, postcode, address, address_detail,
-                         entrance_password_enc, door_location, emergency_contact_name, emergency_contact_phone, delivery_note)
+                         entrance_password_enc, door_location, emergency_contact_name, emergency_contact_phone, delivery_note, bname)
       VALUES (${v.login_id}, ${hash}, ${v.name}, ${v.phone}, ${v.email || null}, ${v.postcode}, ${v.address},
               ${v.address_detail}, ${entranceEnc}, ${v.door_location}, ${v.emergency_contact_name},
-              ${v.emergency_contact_phone}, ${v.delivery_note || null})
+              ${v.emergency_contact_phone}, ${v.delivery_note || null}, ${v.bname || null})
       RETURNING id::int
     `) as { id: number }[];
     userId = rows[0].id;
@@ -175,13 +177,13 @@ export async function placeOrderAction(input: OrderInput): Promise<OrderResult> 
       UPDATE users
          SET mileage_balance = mileage_balance - ${total}, updated_at = now()
        WHERE id = ${user.id} AND mileage_balance >= ${total}
-      RETURNING id, postcode, address, address_detail, entrance_password_enc
+      RETURNING id, postcode, address, address_detail, entrance_password_enc, bname
     )
     INSERT INTO orders (order_no, user_id, items, total_amount, used_mileage, delivery_date,
                         delivery_window_start, delivery_window_end, recipient_name, recipient_phone,
                         postcode, address, address_detail, entrance_password_enc, door_location,
                         emergency_contact_name, emergency_contact_phone, delivery_note, status, payment_method,
-                        delivery_type, delivery_fee, scheduled_at)
+                        delivery_type, delivery_fee, scheduled_at, bname)
     SELECT ${orderNo}, paid.id, ${JSON.stringify(items)}::jsonb, ${total}, ${total}, ${d.date}::date,
            ${d.windowStart}::time, ${d.windowEnd}::time, ${o.recipient_name}, ${o.recipient_phone},
            paid.postcode, paid.address, paid.address_detail,
@@ -190,7 +192,7 @@ export async function placeOrderAction(input: OrderInput): Promise<OrderResult> 
                                          ELSE NULL END,
            ${o.door_location}, ${o.emergency_contact_name}, ${o.emergency_contact_phone},
            ${o.delivery_note || null}, 'paid', 'mileage',
-           ${d.type}, ${d.fee}, ${d.scheduledAt}::timestamptz
+           ${d.type}, ${d.fee}, ${d.scheduledAt}::timestamptz, paid.bname
     FROM paid
     RETURNING order_no
   `) as { order_no: string }[];

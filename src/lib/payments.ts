@@ -109,7 +109,7 @@ async function fulfil(p: PaymentRow, toss: TossPayment): Promise<ConfirmResult |
                           delivery_window_start, delivery_window_end, recipient_name, recipient_phone,
                           postcode, address, address_detail, entrance_password_enc, door_location,
                           emergency_contact_name, emergency_contact_phone, delivery_note, status,
-                          payment_method, payment_key, delivery_type, delivery_fee, scheduled_at)
+                          payment_method, payment_key, delivery_type, delivery_fee, scheduled_at, bname)
       SELECT ${orderNo}, u.id, ${JSON.stringify(q.items)}::jsonb, ${p.amount}, 0, ${d.date}::date,
              ${d.windowStart}::time, ${d.windowEnd}::time, ${o.recipient_name}, ${o.recipient_phone},
              u.postcode, u.address, u.address_detail,
@@ -118,7 +118,7 @@ async function fulfil(p: PaymentRow, toss: TossPayment): Promise<ConfirmResult |
                                            ELSE NULL END,
              ${o.door_location}, ${o.emergency_contact_name}, ${o.emergency_contact_phone},
              ${o.delivery_note || null}, 'paid', 'card', ${toss.paymentKey},
-             ${d.type}, ${d.fee}, ${d.scheduledAt}::timestamptz
+             ${d.type}, ${d.fee}, ${d.scheduledAt}::timestamptz, u.bname
       FROM pay JOIN users u ON u.id = pay.user_id
       RETURNING order_no
     `) as { order_no: string }[];
