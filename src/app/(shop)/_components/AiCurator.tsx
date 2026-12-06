@@ -69,14 +69,14 @@ export default function AiCurator({ categories }: { categories: CategoryOption[]
     <>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-brand px-6 py-4 text-[15px] font-extrabold text-white shadow-2xl transition hover:scale-105"
+        className="fixed bottom-[calc(1.5rem+var(--install-bar-h,0px))] right-6 z-50 flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-brand px-6 py-4 text-[15px] font-extrabold text-white shadow-2xl transition hover:scale-105"
         aria-expanded={open}
       >
         {open ? "✕ 닫기" : "✨ AI 반찬 골라담기"}
       </button>
 
       {open && (
-        <div className="fixed bottom-24 right-4 z-50 flex max-h-[75vh] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5">
+        <div className="fixed bottom-[calc(6rem+var(--install-bar-h,0px))] right-4 z-50 flex max-h-[75vh] w-[min(420px,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-black/5">
           <div className="bg-gradient-to-r from-violet-600 to-brand px-5 py-4 text-white">
             <p className="text-lg font-extrabold">✨ AI 반찬 큐레이터</p>
             <p className="text-xs text-white/85">예산·알레르기·맵기·며칠치까지 말씀해 주시면 딱 맞게 골라 드려요.</p>

@@ -12,6 +12,12 @@
   --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
 }
 
+/* 화면보다 넓은 요소가 있어도 페이지 전체가 옆으로 밀리지 않게 (clip 은 sticky 헤더를 깨지 않음) */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background: #ffffff;
   color: #111111;

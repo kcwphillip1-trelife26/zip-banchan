@@ -18,6 +18,7 @@ npm run dev                       # http://localhost:3000
 | 경로 | 설명 |
 |---|---|
 | `/` | 손님 메인: 마감 카운트다운, 카테고리 필터, 반찬 카드, 마일리지 혜택, 배송지역 확인 (`src/app/(shop)`) |
+| PWA (앱 설치) | `src/app/manifest.ts`(/manifest.webmanifest), `icon.tsx`(/icon/192·512, maskable 겸용), `apple-icon.tsx`(180), `public/sw.js`(아무 것도 캐시하지 않는 최소 서비스 워커 + 오프라인 안내). 모바일에서만 하단 '📲 앱 설치' 바: 안드로이드는 beforeinstallprompt → [바로 설치], 아이폰은 [설치 방법 보기] 안내 (`InstallAppBar.tsx`, 닫으면 세션 동안 숨김) |
 | `/menus/[id]` | 반찬 상세: 사진·가격·맵기·보관일수·주재료·알레르기·보관/조리 팁·수량·장바구니/바로 주문, 하단 후기(별점·작성·본인 삭제) |
 | `/admin/reviews` | (관리자) 후기 검색·별점 필터·삭제 |
 | `/admin/analytics`, `/api/admin/analytics?period=all\|30d\|7d` | (관리자) 고객·주문 분석: KPI, 동·단지별 TOP 10, 인기 반찬·카테고리, 시간대·요일 히트맵, 배송·결제 비율, 단골 TOP 5, 자동 인사이트 (`src/lib/analytics.ts`, 결제 완료 주문만·KST) |

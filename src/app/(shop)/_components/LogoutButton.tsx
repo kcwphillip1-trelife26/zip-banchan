@@ -7,7 +7,7 @@ import { logoutAction } from "../user-actions";
 export default function LogoutButton() {
   return (
     <form action={logoutAction} onSubmit={() => cart.clear()}>
-      <button className="text-sub hover:text-brand">로그아웃</button>
+      <button className="whitespace-nowrap text-sub hover:text-brand">로그아웃</button>
     </form>
   );
 }
