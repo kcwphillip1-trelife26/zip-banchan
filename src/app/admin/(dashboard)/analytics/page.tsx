@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getAnalytics, isPeriod, PERIODS, type Period } from "@/lib/analytics";
 import { BarList, Card, Empty, Heatmap, HourChart, Kpi, ShareBar } from "./Charts";
+import SubNav from "./SubNav";
 
 const won = (n: number) => `${n.toLocaleString()}원`;
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
@@ -15,6 +16,7 @@ export default async function AnalyticsTab({ searchParams }: PageProps<"/admin/a
 
   return (
     <div className="space-y-6">
+      <SubNav active="summary" />
       {/* 제목 + 기간 필터 */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>

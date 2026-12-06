@@ -21,6 +21,7 @@ npm run dev                       # http://localhost:3000
 | `/menus/[id]` | 반찬 상세: 사진·가격·맵기·보관일수·주재료·알레르기·보관/조리 팁·수량·장바구니/바로 주문, 하단 후기(별점·작성·본인 삭제) |
 | `/admin/reviews` | (관리자) 후기 검색·별점 필터·삭제 |
 | `/admin/analytics`, `/api/admin/analytics?period=all\|30d\|7d` | (관리자) 고객·주문 분석: KPI, 동·단지별 TOP 10, 인기 반찬·카테고리, 시간대·요일 히트맵, 배송·결제 비율, 단골 TOP 5, 자동 인사이트 (`src/lib/analytics.ts`, 결제 완료 주문만·KST) |
+| `/admin/analytics/map`, `/api/admin/order-map?period=daily\|weekly\|monthly\|all&delivery=all\|dawn` | (관리자) 아파트·상권별 주문 지도: 단지(없으면 도로명 주소)별 주문·새벽/지정/즉시·매출·최근 반찬. 좌표는 카카오 주소검색 → 메모리·`geocode_cache` 캐시, 실패 시 방학역 근처. 네이버 지도(Client ID 만 브라우저로) + 지도가 막혀도 보이는 순위표·새벽배송 집계표. **네이버 클라우드 콘솔에 Web 서비스 URL(localhost·배포 도메인) 등록 필요** |
 | `reviews` 테이블 | 회원 1명당 반찬 1개에 후기 1개(UNIQUE). AI 추천은 평점(베이지안 평균)·후기 키워드를 가산점으로 반영 (`src/lib/recommend.ts`) |
 | 할인·배지 | `menus.discount_rate`(0~90%) · `is_new` · `is_best` · `is_top_seller`. 할인가는 `salePrice()`(`src/lib/menu-constants.ts`, 10원 단위 버림) 하나로 카드·장바구니·마일리지 결제·카드 승인 검증·AI 추천이 모두 계산. '최다 판매'는 결제 완료 주문의 누적 수량 상위 N개(`site_settings.top_seller_count`, 0=끔)에 자동 표시 + 관리자 수동 ON |
 | 오늘의 할인 | 메인 빨간 배너(문구는 관리자 디자인 탭) + '🔥 오늘의 할인' 탭. 배너를 누르면 할인 반찬 전체 목록(사진·정가 취소선·할인율·할인가)이 열리고 바로 담기 (`DealPicker.tsx`) |

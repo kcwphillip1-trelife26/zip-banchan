@@ -400,3 +400,14 @@ END $$;
 ALTER TABLE users  ADD COLUMN IF NOT EXISTS bname VARCHAR(30);   -- 예: 방학동
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS bname VARCHAR(30);   -- 주문 시점 스냅샷
 CREATE INDEX IF NOT EXISTS orders_created_idx ON orders (created_at);
+
+-- =============================================================
+-- v11: 주문 지도용 주소 → 좌표 캐시 (카카오 주소검색 결과를 저장해 같은 주소는 다시 호출하지 않음)
+-- =============================================================
+CREATE TABLE IF NOT EXISTS geocode_cache (
+  address_key  TEXT         PRIMARY KEY,           -- 괄호(단지명) 뗀 정규화 주소
+  lat          DOUBLE PRECISION NOT NULL,
+  lng          DOUBLE PRECISION NOT NULL,
+  ok           BOOLEAN      NOT NULL,              -- false = 찾지 못해 기본 좌표(방학역)로 대체
+  updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
