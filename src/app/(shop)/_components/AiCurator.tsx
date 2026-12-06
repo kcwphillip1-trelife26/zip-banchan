@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cart } from "@/lib/cart-store";
 import { SPICE_LABELS, type CategoryOption } from "@/lib/menu-constants";
@@ -26,6 +27,9 @@ type Result = {
   }[];
 };
 
+/** 결제 집중 화면 (주문서·결제 결과) — 떠 있는 버튼·설치 안내를 띄우지 않음 */
+export const isPaymentPath = (p: string | null) => !!p && /^\/(checkout|payment)(\/|$)/.test(p);
+
 const EXAMPLES = [
   "아이랑 먹을 안 매운 국물 반찬이랑 밑반찬 15,000원 이하로 추천해 줘",
   "새우 알레르기 빼고 3일치 반찬 추천해 줘",
@@ -41,6 +45,7 @@ export default function AiCurator({ categories }: { categories: CategoryOption[]
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [added, setAdded] = useState(false);
+  const pathname = usePathname();
 
   async function ask(question: string) {
     if (!question.trim() || busy) return;
@@ -64,6 +69,9 @@ export default function AiCurator({ categories }: { categories: CategoryOption[]
       setBusy(false);
     }
   }
+
+  // 주문·결제 화면에서는 떠 있는 버튼이 결제하기 버튼을 가리지 않도록 숨김
+  if (isPaymentPath(pathname)) return null;
 
   return (
     <>

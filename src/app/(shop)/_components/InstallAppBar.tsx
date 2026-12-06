@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { isPaymentPath } from "./AiCurator";
 
 /**
  * 📲 스마트폰 홈 화면에 앱 설치하기 (PWA)
@@ -40,8 +42,9 @@ export default function InstallAppBar() {
   const [deferred, setDeferred] = useState<InstallPromptEvent | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
+  const onPaymentPage = isPaymentPath(usePathname()); // 주문·결제 중에는 결제 버튼을 가리지 않도록 숨김
 
-  const visible = (platform === "ios" || platform === "android") && standalone === "0" && dismissedBefore === "0" && !closed && !installed;
+  const visible = !onPaymentPage && (platform === "ios" || platform === "android") && standalone === "0" && dismissedBefore === "0" && !closed && !installed;
 
   // 서비스 워커 등록 (안드로이드 설치 조건) + 설치 이벤트 받기
   useEffect(() => {

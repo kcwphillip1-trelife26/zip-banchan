@@ -22,4 +22,6 @@ body {
   background: #ffffff;
   color: #111111;
   line-height: 1.6;
+  /* 모바일 앱 설치 안내 바가 떠 있으면 그 높이만큼 아래 여백 → 페이지 맨 아래 버튼이 바에 가려지지 않음 */
+  padding-bottom: var(--install-bar-h, 0px);
 }

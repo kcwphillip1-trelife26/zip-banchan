@@ -85,35 +85,55 @@ export default function CheckoutForm({
   const grandTotal = total + fee;
 
   const shortfall = Math.max(0, grandTotal - user.mileage_balance);
-  const canPay =
-    deliverable &&
-    items.length > 0 &&
-    unavailable.length === 0 &&
-    total > 0 &&
-    !deliveryError &&
-    (payMethod === "card" || shortfall === 0) &&
-    !pending;
+  const validPhone = (v: string) => /^0\d{8,10}$/.test(v.replace(/\D/g, "")); // 서버 검사(order-core phone)와 같은 규칙
+
+  /**
+   * 결제하기를 누를 수 없는 이유 (위에서부터 먼저 해결할 것). 비어 있으면 바로 결제 가능.
+   * 각 조건은 서로 독립 — 새벽·즉시배송일 때는 지정시간 날짜/시간을 전혀 보지 않음.
+   */
+  const blockers: { text: string; action?: { href: string; label: string } }[] = [];
+  if (!user.address?.trim()) blockers.push({ text: "배송지 주소를 입력해 주세요." });
+  else if (!deliverable)
+    blockers.push({ text: `배송지(${user.address})가 배송 지역(서울 도봉구·노원구)이 아니에요. 배송 가능한 주소로 가입한 계정으로 주문해 주세요.` });
+  if (unavailable.length) blockers.push({ text: `품절·판매 종료된 반찬(${unavailable.map((l) => l.name).join(", ")})을 빼 주세요.` });
+  else if (total <= 0) blockers.push({ text: "장바구니에 반찬을 담아 주세요." });
+  if (!f.recipient_name.trim()) blockers.push({ text: "받는 분 이름을 입력해 주세요." });
+  if (!validPhone(f.recipient_phone)) blockers.push({ text: "받는 분 연락처를 정확히 입력해 주세요." });
+  if (!f.emergency_contact_name.trim()) blockers.push({ text: "비상연락처 이름(관계)을 입력해 주세요." });
+  if (!validPhone(f.emergency_contact_phone)) blockers.push({ text: "비상연락처 번호를 정확히 입력해 주세요." });
+  if (f.entrance_mode === "new" && !f.entrance_password.trim()) blockers.push({ text: "공동현관 비밀번호를 입력하거나 '없음'을 골라 주세요." });
+  if (deliveryError) blockers.push({ text: deliveryError });
+  if (payMethod === "mileage" && shortfall > 0)
+    blockers.push({
+      text: `보유 마일리지가 부족합니다 (${shortfall.toLocaleString()}P 부족). 충전하거나 카드 결제를 골라 주세요.`,
+      action: { href: "/mypage#charge", label: "충전하기" },
+    });
+  const canPay = blockers.length === 0 && !pending;
 
   function pay() {
+    if (blockers.length || pending) return;
     setError("");
     const input: OrderInput = { ...f, items: items.map((i) => ({ menu_id: i.id, qty: i.qty })) };
-    if (payMethod === "card") {
-      start(async () => {
-        // 서버가 DB 가격으로 금액을 정해 결제를 준비 → 그 금액으로만 결제창을 엶
-        const prep = await prepareCardPaymentAction({ purpose: "order", order: input });
-        if (!prep.ok) return setError(prep.message);
-        const r = await openCardPayment(prep);
-        if (r && r !== "cancel") setError(r);
-      });
-      return;
-    }
     start(async () => {
-      const r = await placeOrderAction(input);
-      if (r.ok && r.orderNo) {
-        cart.clear();
-        router.push(`/mypage?ordered=${encodeURIComponent(r.orderNo)}`);
-      } else {
-        setError(r.message);
+      try {
+        if (payMethod === "card") {
+          // 서버가 DB 가격으로 금액을 정해 결제를 준비 → 그 금액으로만 결제창을 엶
+          const prep = await prepareCardPaymentAction({ purpose: "order", order: input });
+          if (!prep.ok) return setError(prep.message);
+          const r = await openCardPayment(prep);
+          if (r && r !== "cancel") setError(r);
+          return;
+        }
+        const r = await placeOrderAction(input);
+        if (r.ok && r.orderNo) {
+          cart.clear();
+          router.push(`/mypage?ordered=${encodeURIComponent(r.orderNo)}`);
+        } else {
+          setError(r.message || "주문을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
+        }
+      } catch {
+        // 네트워크 끊김·서버 재배포 중 등 — 버튼이 멈춘 채로 남지 않도록 안내 후 다시 누를 수 있게
+        setError("서버와 연결이 잠시 끊겼어요. 새로고침 후 다시 시도해 주세요.");
       }
     });
   }
@@ -365,15 +385,29 @@ export default function CheckoutForm({
             <Link href="/mypage#charge" className="block rounded-xl bg-amber-500 py-2.5 text-center font-bold text-white">마일리지 충전하러 가기 →</Link>
           </div>
         )}
-        {deliveryError && (f.delivery_type !== "scheduled" || f.scheduled_date || f.scheduled_time) && !error && (
-          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">⏰ {deliveryError}</p>
-        )}
-        {f.delivery_type === "scheduled" && !f.scheduled_date && !f.scheduled_time && (
-          <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">⏰ 지정시간 배송의 희망 날짜·시간을 골라 주세요.</p>
+        {blockers.length > 0 && !pending && (
+          <div role="status" aria-live="polite" className="space-y-1.5 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+            <p className="font-extrabold">결제하기 전에 확인해 주세요</p>
+            <ul className="space-y-1">
+              {blockers.map((b) => (
+                <li key={b.text} className="flex items-start gap-1.5">
+                  <span aria-hidden>⚠️</span>
+                  <span>
+                    {b.text}
+                    {b.action && (
+                      <Link href={b.action.href} className="ml-1 underline underline-offset-2">
+                        {b.action.label} →
+                      </Link>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">⚠️ {error}</p>}
 
-        <button onClick={pay} disabled={!canPay} className="w-full rounded-2xl bg-brand py-4 text-lg font-extrabold text-white shadow-lg hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40">
+        <button type="button" onClick={pay} disabled={!canPay} aria-disabled={!canPay} className="relative z-10 w-full rounded-2xl bg-brand py-4 text-lg font-extrabold text-white shadow-lg hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-40">
           {pending
             ? payMethod === "card"
               ? "결제창 여는 중..."
