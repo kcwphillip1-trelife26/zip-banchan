@@ -411,3 +411,7 @@ CREATE TABLE IF NOT EXISTS geocode_cache (
   ok           BOOLEAN      NOT NULL,              -- false = 찾지 못해 기본 좌표(방학역)로 대체
   updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
+
+-- v12: 좌표를 어떤 방법으로 찾았는지 (address = 주소검색, keyword = 키워드검색, fallback = 기본 좌표)
+ALTER TABLE geocode_cache ADD COLUMN IF NOT EXISTS source VARCHAR(10) NOT NULL DEFAULT 'address';
+UPDATE geocode_cache SET source = 'fallback' WHERE ok = false AND source = 'address';
