@@ -3,11 +3,13 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { getDashboardCounts, getSiteSettings } from "@/lib/db";
 import { logoutAction } from "../actions";
 import AdminTabs from "../_components/AdminTabs";
+import AdminAppButtons from "../_components/AdminAppButtons";
+import AdminOrderAlerts from "../_components/AdminOrderAlerts";
 
 export const metadata: Metadata = {
   title: "집반찬 관리자 CMS",
   robots: { index: false, follow: false },
-};
+}; // 관리자 앱 매니페스트·아이콘은 상위 app/admin/layout.tsx
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin(); // proxy 에 이은 2차 검증
@@ -41,12 +43,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </button>
             </form>
           </div>
+          {/* 모바일에서만: 관리자 앱 설치 · 휴대폰 주문 알림 */}
+          <AdminAppButtons />
         </div>
       </div>
 
       <AdminTabs tomorrowOrders={counts.tomorrow_orders} pendingMileage={counts.pending_mileage} />
 
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+
+      {/* 새 결제 완료 주문 실시간 알림창 + 띵동 (7초 간격 확인) */}
+      <AdminOrderAlerts />
     </div>
   );
 }

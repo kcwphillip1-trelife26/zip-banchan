@@ -415,3 +415,18 @@ CREATE TABLE IF NOT EXISTS geocode_cache (
 -- v12: 좌표를 어떤 방법으로 찾았는지 (address = 주소검색, keyword = 키워드검색, fallback = 기본 좌표)
 ALTER TABLE geocode_cache ADD COLUMN IF NOT EXISTS source VARCHAR(10) NOT NULL DEFAULT 'address';
 UPDATE geocode_cache SET source = 'fallback' WHERE ok = false AND source = 'address';
+
+-- =============================================================
+-- v13: 관리자 휴대폰 주문 알림 (Web Push 구독 기기)
+--   - 관리자가 [🔔 휴대폰 주문 알림 켜기]를 누른 기기마다 한 줄
+--   - 앱(src/lib/push.ts)도 처음 쓸 때 같은 문장으로 자동 생성하므로 이 스크립트를 안 돌려도 동작
+-- =============================================================
+CREATE TABLE IF NOT EXISTS admin_push_subscriptions (
+  id            BIGSERIAL    PRIMARY KEY,
+  endpoint      TEXT         NOT NULL UNIQUE,        -- 브라우저 푸시 서버 주소 (기기마다 다름)
+  p256dh        TEXT         NOT NULL,               -- 암호화용 공개키
+  auth          TEXT         NOT NULL,               -- 암호화용 비밀값
+  user_agent    TEXT,                                -- 어떤 기기인지 (관리용)
+  created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  last_sent_at  TIMESTAMPTZ
+);

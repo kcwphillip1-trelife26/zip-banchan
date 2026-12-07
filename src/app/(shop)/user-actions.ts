@@ -4,6 +4,7 @@
  * 손님용 Server Actions (회원가입·로그인·충전 신청·주문 결제).
  * 가격·잔액·배송일·주소는 모두 서버/DB 값으로 다시 계산합니다 (브라우저 값은 믿지 않음).
  */
+import { scheduleNewOrderPush } from "@/lib/push";
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
@@ -206,5 +207,6 @@ export async function placeOrderAction(input: OrderInput): Promise<OrderResult> 
 
   revalidatePath("/mypage");
   revalidatePath("/admin/orders");
+  scheduleNewOrderPush(rows[0].order_no); // 관리자 휴대폰 알림 (응답 뒤 발송 · 실패해도 주문은 그대로)
   return { ok: true, message: "주문이 완료되었어요!", orderNo: rows[0].order_no };
 }

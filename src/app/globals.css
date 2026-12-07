@@ -25,3 +25,21 @@ body {
   /* 모바일 앱 설치 안내 바가 떠 있으면 그 높이만큼 아래 여백 → 페이지 맨 아래 버튼이 바에 가려지지 않음 */
   padding-bottom: var(--install-bar-h, 0px);
 }
+
+/* 관리자 새 주문 알림창: 튀어나오는 등장 + 종 흔들림 */
+@keyframes jb-pop {
+  0% { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  60% { opacity: 1; transform: translateY(2px) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes jb-ring {
+  0%, 100% { transform: rotate(0); }
+  15%, 45% { transform: rotate(-18deg); }
+  30%, 60% { transform: rotate(18deg); }
+  75% { transform: rotate(0); }
+}
+.jb-pop { animation: jb-pop 0.4s ease-out both; }
+.jb-ring { animation: jb-ring 1s ease-in-out 3; transform-origin: 50% 10%; }
+@media (prefers-reduced-motion: reduce) {
+  .jb-pop, .jb-ring { animation: none; }
+}

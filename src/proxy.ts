@@ -7,8 +7,12 @@ import { ADMIN_COOKIE, verifyAdminToken } from "@/lib/admin-session";
  * - 로그인 안 된 사용자가 /api/admin/*, /api/ai/analyze 접근 → 401
  * - 이미 로그인한 관리자가 /admin/login 접근 → /admin 으로 이동
  */
+/** 관리자 앱 설치에 필요한 공개 파일 (매니페스트·아이콘) — 브라우저가 쿠키 없이 받아가므로 로그인 검사 제외 */
+const PUBLIC_ADMIN_ASSETS = /^\/admin\/(manifest\.webmanifest|icon(\/[\w.-]+)?|apple-icon(\/[\w.-]+)?)$/;
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  if (PUBLIC_ADMIN_ASSETS.test(pathname)) return NextResponse.next();
   const session = await verifyAdminToken(req.cookies.get(ADMIN_COOKIE)?.value);
 
   if (pathname === "/admin/login") {

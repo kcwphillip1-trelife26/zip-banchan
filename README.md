@@ -36,6 +36,8 @@ npm run dev                       # http://localhost:3000
 | `src/lib/bank-links.ts` | 마일리지 충전 팝업의 은행 앱(딥링크)·웹 바로가기 목록. `verified: false` 항목은 실제 휴대폰에서 확인 필요 |
 | `menu_categories` 테이블 | 반찬 카테고리 (관리자 메뉴 탭에서 추가·이름변경·순서·삭제). 이름 변경 시 메뉴도 자동 반영(FK ON UPDATE CASCADE) |
 | `/api/weather` | 기상청 단기예보로 배송일 새벽 06~09시 한파·비·눈 안내 (오류 시 `{ok:false, alerts:[]}`) |
+| 관리자 앱(PWA) | `/admin/manifest.webmanifest`(`src/app/admin/manifest.webmanifest/route.ts`, id·scope `/admin` → 손님용 앱과 별도 설치), `src/app/admin/icon.tsx`·`apple-icon.tsx`(다크 네이비 + 주황), `src/app/admin/layout.tsx`(관리자 매니페스트·테마색 #111827). 매니페스트·아이콘은 `src/proxy.ts` 에서 로그인 검사 제외. 모바일 관리자 헤더에 [📲 관리자 전용 앱 설치하기]·[🔔 휴대폰 주문 알림 켜기] (`AdminAppButtons.tsx`) |
+| 새 주문 알림 | 관리자 화면이 7초마다 `/api/admin/orders/latest?after=<id>` 확인 → 오른쪽 위 알림창(지역·배송유형·금액·메뉴) + Web Audio '띵동' (`AdminOrderAlerts.tsx`, 소리는 화면을 한 번 누른 뒤부터). 휴대폰 푸시: `/api/admin/push-subscribe`(구독 저장·확인 알림·해제) → `admin_push_subscriptions` 테이블(없으면 자동 생성), 마일리지 주문 완료·카드 승인 직후 `scheduleNewOrderPush()`(`src/lib/push.ts`, `after()` 로 응답 뒤 발송, 실패·키 없음에도 주문은 그대로). 만료 구독(404/410) 자동 삭제. `public/sw.js` 가 push → 알림바, 클릭 → /admin/orders. 아이폰은 홈 화면에 설치한 관리자 앱에서만 알림 가능 |
 | `/admin/login` | 관리자 로그인 (.env 의 ADMIN_ID / ADMIN_PASSWORD) |
 | `/admin` | 관리자 CMS 6개 탭: `/admin/design`, `/admin/menus`, `/admin/orders`, `/admin/members`, `/admin/reviews`, `/admin/analytics` — 미로그인 시 `src/proxy.ts` 가 /admin/login 으로 이동 |
 | `/api/ai/analyze` | (관리자) 반찬 사진 → OpenAI Vision 분석 |
@@ -57,4 +59,5 @@ npm run dev                       # http://localhost:3000
 - 카드 결제 금액은 결제창을 열기 전에 서버가 DB 가격으로 계산해 `payments` 테이블에 고정합니다. 결제창에서 돌아온 `amount` 가 이 값과 다르면 승인 API 를 호출하지 않습니다.
 - `TOSS_SECRET_KEY` 는 `src/lib/toss.ts`(server-only)에서만 사용합니다. 브라우저는 `NEXT_PUBLIC_TOSS_CLIENT_KEY` 만 씁니다.
 - 운영 전환: 토스페이먼츠 개발자센터의 **API 개별 연동 키**(live_ck_ / live_sk_)로 .env 를 바꾸면 됩니다.
+- 휴대폰 알림 키: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`(브라우저 공개 가능) / `VAPID_PRIVATE_KEY`(서버 `src/lib/push.ts` 전용). 선택 `VAPID_SUBJECT`(없으면 가게 대표 메일 → 사이트 주소). 키를 바꾸면 관리자 기기마다 알림을 다시 켜야 합니다. 푸시 내용에는 이름·전화번호·동호수를 넣지 않습니다.
 - 메뉴 저장 시 `text-embedding-3-small` 로 1536차원 벡터를 만들어 `menus.embedding` 에 저장합니다 (AI 추천용).

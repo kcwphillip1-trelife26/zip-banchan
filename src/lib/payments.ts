@@ -13,6 +13,7 @@ import "server-only";
  *                승인 응답(status DONE, 금액·주문번호 일치)까지 확인되면 주문 저장 / 마일리지 적립.
  *                저장이 실패하면 결제를 자동 취소합니다.
  */
+import { scheduleNewOrderPush } from "./push";
 import { randomBytes } from "node:crypto";
 import { sql } from "./db";
 import { checkOrderable, newOrderNo, quoteOrder, type ParsedOrder } from "./order-core";
@@ -240,5 +241,7 @@ export async function confirmPayment(
         : "결제는 되었지만 처리 중 문제가 생겼어요. 가게로 연락 주시면 바로 확인해 드릴게요.",
     };
   }
+  // 카드 결제로 새 주문이 확정된 순간에만 관리자 휴대폰 알림 (새로고침으로 같은 결제를 다시 확인할 때는 안 보냄)
+  if (result.ok && result.purpose === "order" && result.orderNo) scheduleNewOrderPush(result.orderNo);
   return result;
 }
