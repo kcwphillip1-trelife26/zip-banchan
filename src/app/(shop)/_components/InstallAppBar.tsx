@@ -48,7 +48,14 @@ export default function InstallAppBar() {
 
   // 서비스 워커 등록 (안드로이드 설치 조건) + 설치 이벤트 받기
   useEffect(() => {
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
+    // 손님용 앱으로 실행된 창이면 기록 → 이 창에서 /admin 을 열면 관리자 앱이 아니라고 안내할 수 있음
+    try {
+      const sa = window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      if (sa && !sessionStorage.getItem("jb_launch")) sessionStorage.setItem("jb_launch", "customer");
+    } catch {
+      /* 무시 */
+    }
     const onPrompt = (e: Event) => {
       e.preventDefault(); // 브라우저 기본 미니 배너 대신 우리 버튼으로
       setDeferred(e as InstallPromptEvent);

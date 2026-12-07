@@ -8,7 +8,7 @@ import { ADMIN_COOKIE, verifyAdminToken } from "@/lib/admin-session";
  * - 이미 로그인한 관리자가 /admin/login 접근 → /admin 으로 이동
  */
 /** 관리자 앱 설치에 필요한 공개 파일 (매니페스트·아이콘) — 브라우저가 쿠키 없이 받아가므로 로그인 검사 제외 */
-const PUBLIC_ADMIN_ASSETS = /^\/admin\/(manifest\.webmanifest|icon(\/[\w.-]+)?|apple-icon(\/[\w.-]+)?)$/;
+const PUBLIC_ADMIN_ASSETS = /^\/admin\/(manifest\.webmanifest|push-badge|icon(\/[\w.-]+)?|apple-icon(\/[\w.-]+)?)$/;
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

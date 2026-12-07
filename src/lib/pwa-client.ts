@@ -20,11 +20,14 @@ export function isStandalone() {
 /** 카카오톡·인스타그램 등 앱 안의 브라우저 (설치·알림이 막혀 있는 경우가 많음) */
 export const isInAppBrowser = () => /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
 
-/** 서비스 워커 등록 (손님·관리자 공용 /sw.js, 범위 "/") */
+/**
+ * 서비스 워커 등록 (손님·관리자 공용 /sw.js, 범위 "/")
+ * 범위가 "/" 라서 손님 화면(/)과 관리자 화면(/admin) 모두를 맡고, 화면이 꺼져 있어도 푸시를 받아 알림을 띄움
+ */
 export async function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return null;
   try {
-    await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
     return await navigator.serviceWorker.ready;
   } catch {
     return null;

@@ -5,6 +5,7 @@
  *                                          (silent: 이미 켜 둔 기기를 다시 등록할 때는 확인 알림 생략)
  * DELETE { endpoint }                     → 이 기기 알림 끄기
  * PUT    { endpoint }                     → 이 기기가 DB 에 등록돼 있는지 { subscribed }
+ * PATCH  { endpoint }                     → [테스트 알림 보내기]: 이 기기로 테스트 푸시 1건 → { ok, message }
  */
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -60,7 +61,27 @@ export async function POST(req: Request) {
     url: "/admin/orders",
     tag: "push-welcome",
   });
-  return json({ ok: true, message: "휴대폰 주문 알림을 켰어요.", testSent: r.sent > 0 });
+  return json({
+    ok: true,
+    message: r.sent > 0 ? "휴대폰 주문 알림을 켰어요! 확인 알림이 곧 도착해요." : `알림 기기는 저장했지만 확인 알림을 보내지 못했어요. ${r.reasons[0] ?? ""}`,
+    testSent: r.sent > 0,
+  });
+}
+
+export async function PATCH(req: Request) {
+  const denied = await guard(req);
+  if (denied) return denied;
+  const parsed = z.object({ endpoint }).safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json({ ok: false, message: "잘못된 요청이에요." }, 400);
+  const now = new Date().toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const r = await pushToOne(parsed.data.endpoint, {
+    title: "🛎️ 집반찬 테스트 알림",
+    body: `${now} 테스트 — 이 알림이 잠금화면에 보이면 새 주문 알림도 똑같이 와요.`,
+    url: "/admin/orders",
+    tag: "push-test",
+  });
+  if (r.sent > 0) return json({ ok: true, message: "테스트 알림을 보냈어요. 휴대폰 알림바(잠금화면)를 확인해 주세요." });
+  return json({ ok: false, message: r.reasons[0] ?? "테스트 알림을 보내지 못했어요.", expired: r.removed > 0 }, 502);
 }
 
 export async function PUT(req: Request) {

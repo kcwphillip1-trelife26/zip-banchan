@@ -82,27 +82,48 @@ export type PushPayload = { title: string; body: string; url: string; tag: strin
 
 type SubRow = { id: number; endpoint: string; p256dh: string; auth: string };
 
-async function sendTo(rows: SubRow[], payload: PushPayload) {
+/**
+ * 푸시 서버(구글 FCM·애플 APNs) 전달 옵션
+ * - urgency "high": 안드로이드 도즈(절전)·아이폰 저전력 상태에서도 미루지 않고 바로 잠금화면으로 전달
+ * - TTL 60초: 휴대폰이 꺼져 있거나 통신이 끊겨 60초 안에 못 받으면 그 알림은 버림 (늦게 몰려오는 옛 알림 방지)
+ */
+const SEND_OPTIONS = { TTL: 60, urgency: "high" as const, timeout: 8000 };
+
+/** 실패 이유를 사장님이 이해할 수 있는 말로 */
+function failReason(code: number | undefined, message: string) {
+  if (code === 404 || code === 410) return "이 기기의 알림 등록이 만료됐어요. [🔔 휴대폰 주문 알림 켜기]를 다시 눌러 주세요.";
+  if (code === 403 || code === 401) return "알림 키(VAPID)가 등록 때와 달라요. 알림을 다시 켜 주세요.";
+  if (code === 400 || code === 413) return "푸시 서버가 요청을 거절했어요.";
+  if (code && code >= 500) return "푸시 서버(구글·애플)가 잠시 응답하지 않아요. 잠시 후 다시 시도해 주세요.";
+  return message ? `푸시 전송 실패: ${message.slice(0, 80)}` : "푸시 전송에 실패했어요.";
+}
+
+export type SendReport = { sent: number; removed: number; failed: number; reasons: string[] };
+
+async function sendTo(rows: SubRow[], payload: PushPayload): Promise<SendReport> {
   const body = JSON.stringify(payload);
   const results = await Promise.allSettled(
     rows.map((r) => {
       const sub: PushSubscription = { endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } };
-      return webpush.sendNotification(sub, body, { TTL: 6 * 3600, urgency: "high", timeout: 8000 });
+      return webpush.sendNotification(sub, body, SEND_OPTIONS);
     }),
   );
   const gone: string[] = [];
   const ok: string[] = [];
+  const reasons: string[] = [];
   results.forEach((res, i) => {
     if (res.status === "fulfilled") ok.push(rows[i].endpoint);
     else {
       const code = (res.reason as { statusCode?: number })?.statusCode;
+      const message = (res.reason as Error)?.message ?? "";
+      reasons.push(failReason(code, message));
       if (code === 404 || code === 410) gone.push(rows[i].endpoint);
-      else console.warn("[push] 발송 실패", code ?? "", (res.reason as Error)?.message?.slice(0, 120));
+      else console.warn("[push] 발송 실패", code ?? "", message.slice(0, 120));
     }
   });
   if (gone.length) await sql()`DELETE FROM admin_push_subscriptions WHERE endpoint = ANY(${gone}::text[])`.catch(() => {});
   if (ok.length) await sql()`UPDATE admin_push_subscriptions SET last_sent_at = now() WHERE endpoint = ANY(${ok}::text[])`.catch(() => {});
-  return { sent: ok.length, removed: gone.length, failed: rows.length - ok.length - gone.length };
+  return { sent: ok.length, removed: gone.length, failed: rows.length - ok.length - gone.length, reasons };
 }
 
 /** 등록된 모든 관리자 기기로 발송. 절대 throw 하지 않음 */
@@ -120,16 +141,18 @@ export async function pushToAdmins(payload: PushPayload) {
   }
 }
 
-/** 기기 하나에만 발송 (알림 켜기 직후 "잘 켜졌어요" 확인용). 절대 throw 하지 않음 */
-export async function pushToOne(endpoint: string, payload: PushPayload) {
+/** 기기 하나에만 발송 (알림 켜기 직후 확인 · [테스트 알림 보내기]). 절대 throw 하지 않음 */
+export async function pushToOne(endpoint: string, payload: PushPayload): Promise<SendReport> {
   try {
-    if (!pushConfigured()) return { sent: 0 };
+    if (!pushConfigured()) return { sent: 0, removed: 0, failed: 1, reasons: ["서버에 알림 키(VAPID)가 설정되지 않았어요."] };
+    await ensureTable();
     await setupVapid();
     const rows = (await sql()`SELECT id::int, endpoint, p256dh, auth FROM admin_push_subscriptions WHERE endpoint = ${endpoint}`) as SubRow[];
+    if (!rows.length) return { sent: 0, removed: 0, failed: 1, reasons: ["이 기기는 알림 등록이 안 돼 있어요. [🔔 휴대폰 주문 알림 켜기]를 눌러 주세요."] };
     return await sendTo(rows, payload);
   } catch (e) {
-    console.warn("[push] 확인 알림 실패", (e as Error)?.message);
-    return { sent: 0, error: true };
+    console.warn("[push] 기기 알림 실패", (e as Error)?.message);
+    return { sent: 0, removed: 0, failed: 1, reasons: ["알림을 보내지 못했어요. 잠시 후 다시 시도해 주세요."] };
   }
 }
 

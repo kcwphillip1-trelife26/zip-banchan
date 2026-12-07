@@ -23,28 +23,45 @@ self.addEventListener("fetch", (event) => {
 
 /* ---------------- 관리자 휴대폰 주문 알림 (Web Push) ---------------- */
 
+/*
+ * 휴대폰이 잠겨 있거나 앱·브라우저가 닫혀 있어도, 푸시가 오면 OS 가 이 서비스 워커를 깨워 이 코드를 실행함.
+ * 반드시 event.waitUntil(showNotification) 으로 알림을 띄워야 함
+ *  - 알림 없이 끝나면 크롬은 "백그라운드에서 업데이트됨" 같은 기본 알림을 띄우고,
+ *    아이폰은 몇 번 반복되면 푸시 구독 자체를 끊어 버림 → 어떤 경우에도 알림을 하나는 띄움
+ */
 self.addEventListener("push", (event) => {
   let data = {};
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { body: event.data ? event.data.text() : "" };
+    try {
+      data = { body: event.data ? event.data.text() : "" };
+    } catch {
+      data = {};
+    }
   }
   const title = data.title || "🛎️ 집반찬 새 주문 도착!";
   // 관리자 화면 안의 주소만 열도록 제한 (다른 사이트로 이동시키는 알림 방지)
-  const url = typeof data.url === "string" && data.url.startsWith("/admin") ? data.url : "/admin";
+  const url = typeof data.url === "string" && data.url.startsWith("/admin") ? data.url : "/admin/orders";
+  const options = {
+    body: data.body || "새 주문이 들어왔어요. 눌러서 확인해 주세요.",
+    icon: "/admin/icon/192", // 알림 왼쪽 큰 아이콘 (관리자 앱 아이콘)
+    badge: "/admin/push-badge", // 안드로이드 상태바·잠금화면 작은 아이콘 (투명 배경 흰 종)
+    tag: "zip-banchan-new-order-" + Date.now(), // 주문마다 새 알림 (앞 알림을 덮어쓰지 않음)
+    renotify: true, // 매번 소리·진동
+    requireInteraction: true, // 사장님이 확인할 때까지 알림 유지
+    silent: false, // 휴대폰 기본 알림음 사용 (웹 알림은 소리 파일을 따로 지정할 수 없음)
+    vibrate: [300, 100, 300, 100, 300],
+    timestamp: Date.now(),
+    lang: "ko",
+    dir: "ltr",
+    data: { url },
+  };
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: data.body || "새 주문이 들어왔어요. 눌러서 확인해 주세요.",
-      icon: "/admin/icon/192",
-      badge: "/admin/icon/192",
-      tag: data.tag || "jb-order",
-      renotify: true, // 같은 tag 라도 다시 소리·진동
-      requireInteraction: true, // PC 에서는 사장님이 닫을 때까지 유지
-      vibrate: [200, 100, 200, 100, 300],
-      lang: "ko",
-      data: { url },
-    }),
+    self.registration.showNotification(title, options).catch(() =>
+      // 일부 옵션을 지원하지 않는 브라우저 → 최소 옵션으로 다시 시도
+      self.registration.showNotification(title, { body: options.body, icon: options.icon, data: options.data }),
+    ),
   );
 });
 

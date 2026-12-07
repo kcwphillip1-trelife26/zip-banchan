@@ -1,14 +1,18 @@
 import type { MetadataRoute } from "next";
 
-/** PWA 매니페스트 → 스마트폰 "홈 화면에 추가" 시 앱처럼 실행 (/manifest.webmanifest) */
+/**
+ * 손님용 PWA 매니페스트 (/manifest.webmanifest)
+ * 관리자 앱(/admin/manifest.webmanifest, id "/admin?app=admin")과 id 가 달라 휴대폰에 서로 다른 앱으로 설치됨.
+ * /admin 화면에는 이 매니페스트가 연결되지 않음 (src/app/admin/layout.tsx 가 관리자 매니페스트로 덮어씀)
+ */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    id: "/",
-    name: "집반찬 - 방학역 로컬 새벽배송",
+    id: "/?app=customer",
+    name: "집반찬",
     short_name: "집반찬",
     description: "밤에 주문하면 다음 날 새벽 6~9시 집 앞으로 오는 방학역 동네 수제 반찬",
     lang: "ko",
-    start_url: "/",
+    start_url: "/?source=pwa",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
