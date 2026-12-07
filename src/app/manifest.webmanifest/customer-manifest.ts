@@ -1,18 +1,17 @@
 import type { MetadataRoute } from "next";
 
 /**
- * 손님용 PWA 매니페스트 (/manifest.webmanifest)
- * 관리자 앱(/admin/manifest.webmanifest, id "/admin?app=admin")과 id 가 달라 휴대폰에 서로 다른 앱으로 설치됨.
- * /admin 화면에는 이 매니페스트가 연결되지 않음 (src/app/admin/layout.tsx 가 관리자 매니페스트로 덮어씀)
+ * 손님용 '집반찬' 앱 매니페스트 내용 (/manifest.webmanifest — route.ts 가 내려줌)
+ * 관리자 '집반찬 관리자' 앱(id zip-banchan-admin-v1, scope /admin)과 id 가 달라 홈 화면에 별개의 앱 2개로 설치됨.
  */
-export default function manifest(): MetadataRoute.Manifest {
+export function customerManifest(): MetadataRoute.Manifest {
   return {
-    id: "/?app=customer",
+    id: "zip-banchan-customer-v1",
     name: "집반찬",
     short_name: "집반찬",
     description: "밤에 주문하면 다음 날 새벽 6~9시 집 앞으로 오는 방학역 동네 수제 반찬",
     lang: "ko",
-    start_url: "/?source=pwa",
+    start_url: "/?app=customer",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

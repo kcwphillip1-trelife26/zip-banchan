@@ -43,7 +43,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </button>
             </form>
           </div>
-          {/* 모바일에서만: 관리자 앱 설치 · 휴대폰 주문 알림 */}
+          {/* 휴대폰·PC: 관리자 전용 앱 설치 · 주문 알림 권한 켜기 · 테스트 알림 */}
           <AdminAppButtons />
         </div>
       </div>

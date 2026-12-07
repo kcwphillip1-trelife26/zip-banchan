@@ -56,14 +56,14 @@ export async function POST(req: Request) {
   }
   if (parsed.data.silent) return json({ ok: true, message: "휴대폰 주문 알림이 켜져 있어요.", testSent: false });
   const r = await pushToOne(parsed.data.endpoint, {
-    title: "🔔 집반찬 주문 알림이 켜졌어요",
-    body: "이제 손님이 결제를 마치면 이 휴대폰으로 바로 알려 드려요.",
+    title: "🔔 집반찬 주문 알림이 켜졌어요 (테스트)",
+    body: "이 알림이 상단 배너로 보이면 성공! 이제 손님이 결제를 마치면 잠금화면에도 바로 알려 드려요.",
     url: "/admin/orders",
     tag: "push-welcome",
   });
   return json({
     ok: true,
-    message: r.sent > 0 ? "휴대폰 주문 알림을 켰어요! 확인 알림이 곧 도착해요." : `알림 기기는 저장했지만 확인 알림을 보내지 못했어요. ${r.reasons[0] ?? ""}`,
+    message: r.sent > 0 ? "휴대폰 주문 알림을 켰어요! 테스트 알림을 보냈으니 상단 배너를 확인해 주세요." : `알림 기기는 저장했지만 확인 알림을 보내지 못했어요. ${r.reasons[0] ?? ""}`,
     testSent: r.sent > 0,
   });
 }

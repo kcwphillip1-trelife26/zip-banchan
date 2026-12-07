@@ -42,16 +42,16 @@ self.addEventListener("push", (event) => {
   }
   const title = data.title || "🛎️ 집반찬 새 주문 도착!";
   // 관리자 화면 안의 주소만 열도록 제한 (다른 사이트로 이동시키는 알림 방지)
-  const url = typeof data.url === "string" && data.url.startsWith("/admin") ? data.url : "/admin/orders";
+  const url = typeof data.url === "string" && data.url.startsWith("/admin") ? data.url : "/admin";
   const options = {
     body: data.body || "새 주문이 들어왔어요. 눌러서 확인해 주세요.",
-    icon: "/admin/icon/192", // 알림 왼쪽 큰 아이콘 (관리자 앱 아이콘)
+    icon: "/admin/icon", // 알림 왼쪽 큰 아이콘 (관리자 앱 아이콘, /admin/icon/192 로 연결됨)
     badge: "/admin/push-badge", // 안드로이드 상태바·잠금화면 작은 아이콘 (투명 배경 흰 종)
-    tag: "zip-banchan-new-order-" + Date.now(), // 주문마다 새 알림 (앞 알림을 덮어쓰지 않음)
+    tag: "order-" + Date.now(), // 주문마다 새 알림 (앞 알림을 덮어쓰지 않음)
     renotify: true, // 매번 소리·진동
     requireInteraction: true, // 사장님이 확인할 때까지 알림 유지
     silent: false, // 휴대폰 기본 알림음 사용 (웹 알림은 소리 파일을 따로 지정할 수 없음)
-    vibrate: [300, 100, 300, 100, 300],
+    vibrate: [400, 150, 400, 150, 400],
     timestamp: Date.now(),
     lang: "ko",
     dir: "ltr",
@@ -67,6 +67,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  // 관리자 앱 범위(/admin) 안의 주소 → 관리자 앱이 설치돼 있으면 그 앱으로 열림
   const url = new URL(event.notification.data?.url || "/admin", self.location.origin).href;
   event.waitUntil(
     (async () => {

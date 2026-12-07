@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },
+  // 알림 아이콘 주소 /admin/icon → 실제 관리자 앱 아이콘(192px)으로 연결 (icon.tsx 는 /admin/icon/192·512 로만 만들어짐)
+  async rewrites() {
+    return [{ source: "/admin/icon", destination: "/admin/icon/192" }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

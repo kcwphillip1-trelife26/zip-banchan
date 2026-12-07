@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { getCategories, getSiteSettings } from "@/lib/db";
@@ -8,6 +9,14 @@ import CountdownBanner from "./_components/CountdownBanner";
 import HeaderCartButton from "./_components/HeaderCartButton";
 import InstallAppBar from "./_components/InstallAppBar";
 import LogoutButton from "./_components/LogoutButton";
+
+/** 손님 화면에만 손님용 '집반찬' 앱 매니페스트 연결 (관리자 화면에는 연결되지 않음) */
+export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest",
+  applicationName: "집반찬",
+  // 아이폰 "홈 화면에 추가" 시 앱처럼 전체 화면으로 실행
+  appleWebApp: { capable: true, title: "집반찬", statusBarStyle: "default" },
+};
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   await connection(); // 요청마다 DB 설정을 새로 읽음 → 관리자 저장 즉시 반영

@@ -13,10 +13,10 @@ import {
 } from "@/lib/pwa-client";
 
 /**
- * 관리자 헤더 (모바일에서만):
- *  [📲 관리자 전용 앱 설치하기] — 관리자 매니페스트(/admin?app=admin)로 받은 설치 신호만 사용
+ * 관리자 헤더 (휴대폰·PC 모두):
+ *  [📲 관리자 전용 앱 다운로드(홈 화면 설치)] — 관리자 매니페스트(id zip-banchan-admin-v1)로 받은 설치 신호만 사용
  *                               (app/admin/layout.tsx 의 EARLY 스크립트가 페이지 시작 때 잡아 둠)
- *  [🔔 휴대폰 주문 알림 켜기]    — 알림 권한 → 기존 구독 해제 → 새 VAPID 키로 구독 → DB 저장 → 확인 푸시
+ *  [🔔 휴대폰 주문 알림 권한 켜기] — 알림 권한 → 기존 구독 해제 → 새 VAPID 키로 구독 → DB 저장 → 테스트 푸시 즉시 발송
  *  [🧪 테스트 알림 보내기]       — 이 기기로 테스트 푸시 1건 (잠금화면 도착 확인용)
  */
 
@@ -80,7 +80,6 @@ export default function AdminAppButtons() {
   const env = useSyncExternalStore(noop, readEnv, () => "other|browser|0");
   const [platform, mode, inAppFlag] = env.split("|") as [Platform, AppMode, string];
   const install = useSyncExternalStore(subscribeInstall, readInstall, () => "none");
-  const mobile = platform !== "other";
 
   const [guide, setGuide] = useState<null | "install" | "push-ios" | "customer-app">(null);
   const [push, setPush] = useState<PushState>("checking");
@@ -214,8 +213,6 @@ export default function AdminAppButtons() {
     setMsg({ text: "이 휴대폰의 주문 알림을 껐어요.", tone: "ok" });
   }
 
-  if (!mobile) return null;
-
   return (
     <>
       <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -225,7 +222,7 @@ export default function AdminAppButtons() {
           <span className="flex-1 rounded-lg border border-white/20 px-3 py-2 text-center text-sm font-bold text-white/80 sm:flex-none">✅ 관리자 앱 설치됨</span>
         ) : (
           <button type="button" onClick={onInstall} className="flex-1 rounded-lg bg-white px-3 py-2 text-sm font-extrabold text-ink sm:flex-none">
-            📲 관리자 전용 앱 설치하기
+            📲 관리자 전용 앱 다운로드(홈 화면 설치)
           </button>
         )}
         {push === "on" ? (
@@ -249,7 +246,7 @@ export default function AdminAppButtons() {
             disabled={push === "busy" || push === "checking"}
             className="flex-1 rounded-lg bg-[#ea580c] px-3 py-2 text-sm font-extrabold text-white disabled:opacity-60 sm:flex-none"
           >
-            {push === "busy" ? "알림 켜는 중..." : "🔔 휴대폰 주문 알림 켜기"}
+            {push === "busy" ? "알림 켜는 중..." : "🔔 휴대폰 주문 알림 권한 켜기"}
           </button>
         )}
       </div>
@@ -282,7 +279,9 @@ export default function AdminAppButtons() {
                   ? "손님용 앱과 따로 설치해 주세요"
                   : platform === "ios"
                     ? "아이폰에 관리자 앱 설치하기"
-                    : "안드로이드에 관리자 앱 설치하기"}
+                    : platform === "android"
+                      ? "안드로이드에 관리자 앱 설치하기"
+                      : "PC에 관리자 앱 설치하기"}
             </h3>
             {guide === "push-ios" && (
               <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -294,7 +293,7 @@ export default function AdminAppButtons() {
                 지금 화면은 <b>손님용 집반찬 앱</b> 안이라 여기서는 관리자 앱을 설치할 수 없어요. 이 앱을 닫고 <b>{platform === "ios" ? "사파리" : "크롬"}</b>에서 관리자 주소(<b>/admin</b>)를 연 뒤 아래 순서대로 설치해 주세요.
               </p>
             )}
-            {guide === "install" && platform === "android" && (
+            {guide === "install" && platform !== "ios" && (
               <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
                 💡 설치 팝업이 바로 안 뜨면 이미 설치돼 있을 수 있어요. 홈 화면에 <b>남색 &apos;집반찬 관리자&apos;</b> 아이콘이 있는지 먼저 확인해 주세요. (주황색은 손님용 앱이에요)
               </p>
@@ -309,6 +308,16 @@ export default function AdminAppButtons() {
                     <b>&apos;홈 화면에 추가&apos;</b>를 누르고 이름이 <b>&apos;집반찬 관리자&apos;</b>인지 확인 후 <b>&apos;추가&apos;</b>.
                   </GuideStep>
                   <GuideStep n={3}>홈 화면의 <b>남색 집반찬 관리자 아이콘</b>으로 열고, 로그인하면 끝!</GuideStep>
+                </>
+              ) : platform === "other" ? (
+                <>
+                  <GuideStep n={1}>
+                    <b>크롬·엣지</b>: 주소창 오른쪽 끝의 <b>설치 아이콘(⊕ / 🖥️↓)</b>을 누르거나, <b>⋮ 메뉴 → &apos;집반찬 관리자 설치&apos;</b>
+                  </GuideStep>
+                  <GuideStep n={2}>
+                    <b>맥 사파리</b>: 메뉴 막대의 <b>파일 → &apos;Dock에 추가&apos;</b>
+                  </GuideStep>
+                  <GuideStep n={3}>설치되면 바탕화면·Dock 의 <b>남색 집반찬 관리자 아이콘</b>으로 따로 열려요. (파이어폭스는 앱 설치를 지원하지 않아요)</GuideStep>
                 </>
               ) : (
                 <>

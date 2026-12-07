@@ -4,9 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "집반찬 - 매일 아침 따뜻하게 올려지는 우리 가족 반찬",
   description: "밤에 주문하면 다음 날 새벽 6~9시 집 앞으로 배송되는 수제 반찬 새벽배송",
-  applicationName: "집반찬",
-  // 아이폰 "홈 화면에 추가" 시 앱처럼 전체 화면으로 실행
-  appleWebApp: { capable: true, title: "집반찬", statusBarStyle: "default" },
+  // 앱 매니페스트·홈 화면 앱 이름은 여기(전역)에 두지 않음 — 손님 화면은 (shop)/layout.tsx, 관리자 화면은 admin/layout.tsx 가 각각 연결
   formatDetection: { telephone: false },
 };
 
